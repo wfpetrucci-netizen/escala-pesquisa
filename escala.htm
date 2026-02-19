@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>EQUIPE DE PESQUISA - Gestão Mensal PRO</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #F2F2F2;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    background-color: #004A8D;
+    color: white;
+    padding: 15px;
+    margin-bottom: 10px;
+}
+
+.subtitulo {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 20px;
+    font-size: 18px;
+    color: #004A8D;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: white;
+    padding: 10px;
+    border-left: 6px solid #009FE3;
+    font-size: 12px;
+}
+
+.card p {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 5px 0 0 0;
+    color: #004A8D;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    font-size: 11px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 4px;
+    text-align: center;
+}
+
+th {
+    background-color: #009FE3;
+    color: white;
+}
+
+th small {
+    display: block;
+    font-size: 9px;
+}
+
+/* STATUS CORES */
+.trabalho { background: #ffffff; }
+.ferias { background: #ffd966; font-weight:bold; }
+.afastado { background: #f4b6b6; font-weight:bold; }
+.home { background: #cfe2f3; font-weight:bold; }
+.banco { background: #d9ead3; font-weight:bold; }
+.ajuste { background: #e4dfec; font-weight:bold; }
+.feriado { background: #ffb3b3; font-weight:bold; }
+.falta { background: #ff4d4d; color:white; font-weight:bold; }
+
+.fimSemanaHeader {
+    background-color: #E3007E !important;
+    color: white !important;
+}
+
+select {
+    width: 100%;
+    border: none;
+    font-size: 10px;
+}
+
+button {
+    padding: 6px 12px;
+    background-color: #004A8D;
+    color: white;
+    border: none;
+    cursor: pointer;
+    margin-right: 5px;
+    margin-top: 5px;
+}
+
+@media print {
+    button { display:none; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>EQUIPE DE PESQUISA - GESTÃO MENSAL</h1>
+<div class="subtitulo" id="tituloMes"></div>
+
+Mês:
+<select id="mes"></select>
+
+Ano:
+<input type="number" id="ano" value="2026" style="width:80px">
+
+<button onclick="gerarTabela()">Gerar</button>
+<button onclick="exportarPDF()">Exportar PDF</button>
+<button onclick="salvarEscala()">Salvar Escala</button>
+<button onclick="compartilharEscala()">Compartilhar Link</button>
+
+<div class="dashboard">
+<div class="card">Trabalho<p id="trab">0</p></div>
+<div class="card">Férias<p id="ferias">0</p></div>
+<div class="card">Afastado<p id="afastado">0</p></div>
+<div class="card">Home Office<p id="home">0</p></div>
+<div class="card">Banco Horas<p id="banco">0</p></div>
+<div class="card">Ajuste Escala<p id="ajuste">0</p></div>
+<div class="card">Feriado<p id="feriado">0</p></div>
+<div class="card">Falta<p id="falta">0</p></div>
+</div>
+
+<table id="escala">
+<thead>
+<tr id="cabecalho">
+<th>Colaborador</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+const nomes = [
+"BIANCA CARDENAS DE OLIVEIRA",
+"DIMITRY GADER VIANA",
+"EDUARDO HENRIQUE LIMA LOPES",
+"MEIRE REGINA ALVES BORBA",
+"WILLIAM GARCIA RIBAS SILVA",
+"RENATO FERNANDES DE OLIVEIRA",
+"CELSON PEREIRA DO NASCIMENTO",
+"MARIA LUIZA DA SILVA",
+"WAGNER FAGUNDES LUCAS",
+"ADAILTON MOREIRA DOS SANTOS",
+"ALEXANDRE TELES DE SOUZA",
+"LEA REGINA TEIXEIRA",
+"ROBERTO SOARES DA SILVA",
+"LAURA DE SOUZA MEDEIROS"
+];
+
+const statusLista = [
+"Trabalho","Férias","Afastado","Home Office",
+"Banco de Horas","Folga Ajuste","Feriado","Falta"
+];
+
+const diasSemana = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+function popularMeses(){
+const select=document.getElementById("mes");
+const meses=["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+"Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+meses.forEach((m,i)=>{
+const opt=document.createElement("option");
+opt.value=i;
+opt.textContent=m;
+select.appendChild(opt);
+});
+}
+
+function gerarTabela(){
+const mes=parseInt(document.getElementById("mes").value);
+const ano=parseInt(document.getElementById("ano").value);
+
+const mesesTexto=["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+"Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+document.getElementById("tituloMes").innerText=
+mesesTexto[mes]+" / "+ano;
+
+const diasNoMes=new Date(ano,mes+1,0).getDate();
+
+const cab=document.getElementById("cabecalho");
+cab.innerHTML="<th>Colaborador</th>";
+
+for(let d=1; d<=diasNoMes; d++){
+const th=document.createElement("th");
+const diaSemana=new Date(ano,mes,d).getDay();
+th.innerHTML=d+"<small>"+diasSemana[diaSemana]+"</small>";
+if(diaSemana===0||diaSemana===6){th.classList.add("fimSemanaHeader");}
+cab.appendChild(th);
+}
+
+const tbody=document.querySelector("#escala tbody");
+tbody.innerHTML="";
+
+nomes.forEach(nome=>{
+let row=document.createElement("tr");
+let html=`<td>${nome}</td>`;
+for(let d=1; d<=diasNoMes; d++){
+const diaSemana=new Date(ano,mes,d).getDay();
+const padrao=(diaSemana===0||diaSemana===6)?"Folga Ajuste":"Trabalho";
+html+=`<td>
+<select onchange="atualizarDashboard(); aplicarCor(this)">
+${statusLista.map(s=>`<option ${s===padrao?"selected":""}>${s}</option>`).join("")}
+</select>
+</td>`;
+}
+row.innerHTML=html;
+tbody.appendChild(row);
+});
+
+atualizarDashboard();
+aplicarTodasCores();
+}
+
+function aplicarCor(select){
+const td=select.parentElement;
+td.className="";
+td.classList.add(select.value.toLowerCase().replace(" ","").replace("ç","c"));
+}
+
+function aplicarTodasCores(){
+document.querySelectorAll("select").forEach(s=>aplicarCor(s));
+}
+
+function atualizarDashboard(){
+let cont={};
+statusLista.forEach(s=>cont[s]=0);
+document.querySelectorAll("select").forEach(s=>cont[s.value]++);
+document.getElementById("trab").innerText=cont["Trabalho"];
+document.getElementById("ferias").innerText=cont["Férias"];
+document.getElementById("afastado").innerText=cont["Afastado"];
+document.getElementById("home").innerText=cont["Home Office"];
+document.getElementById("banco").innerText=cont["Banco de Horas"];
+document.getElementById("ajuste").innerText=cont["Folga Ajuste"];
+document.getElementById("feriado").innerText=cont["Feriado"];
+document.getElementById("falta").innerText=cont["Falta"];
+}
+
+function exportarPDF(){
+const mesTexto=document.getElementById("tituloMes").innerText.replace(" / ","_");
+const opt={
+margin:5,
+filename:`Escala_Equipe_Pesquisa_${mesTexto}.pdf`,
+image:{type:'jpeg',quality:0.98},
+html2canvas:{scale:2},
+jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}
+};
+html2pdf().set(opt).from(document.body).save();
+}
+
+function salvarEscala(){
+let dados={mes:mes.value,ano:ano.value,status:[]};
+document.querySelectorAll("#escala tbody tr").forEach(linha=>{
+let linhaStatus=[];
+linha.querySelectorAll("select").forEach(sel=>linhaStatus.push(sel.value));
+dados.status.push(linhaStatus);
+});
+localStorage.setItem("escalaEquipePesquisa",JSON.stringify(dados));
+alert("Escala salva com sucesso!");
+}
+
+function carregarEscalaSalva(){
+let dadosSalvos=localStorage.getItem("escalaEquipePesquisa");
+if(!dadosSalvos) return;
+let dados=JSON.parse(dadosSalvos);
+mes.value=dados.mes;
+ano.value=dados.ano;
+gerarTabela();
+setTimeout(()=>{
+document.querySelectorAll("#escala tbody tr").forEach((linha,i)=>{
+linha.querySelectorAll("select").forEach((sel,j)=>{
+sel.value=dados.status[i][j];
+aplicarCor(sel);
+});
+});
+atualizarDashboard();
+},100);
+}
+
+function compartilharEscala(){
+salvarEscala();
+let dados=localStorage.getItem("escalaEquipePesquisa");
+let base64=btoa(dados);
+let url=window.location.origin+window.location.pathname+"?dados="+base64;
+navigator.clipboard.writeText(url);
+alert("Link copiado para a área de transferência!");
+}
+
+function carregarViaLink(){
+let params=new URLSearchParams(window.location.search);
+if(params.has("dados")){
+let dados=JSON.parse(atob(params.get("dados")));
+localStorage.setItem("escalaEquipePesquisa",JSON.stringify(dados));
+}
+}
+
+window.onload=function(){
+popularMeses();
+carregarViaLink();
+carregarEscalaSalva();
+}
+</script>
+
+</body>
+</html>
